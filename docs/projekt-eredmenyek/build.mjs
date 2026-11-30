@@ -212,6 +212,10 @@ await page.setContent(html, { waitUntil: "load" });
 await page.evaluate(() => document.fonts.ready);
 await page.pdf({ path: here("projekt-eredmenyek-A4.pdf"), format: "A4", printBackground: true, margin: { top: 0, right: 0, bottom: 0, left: 0 } });
 await page.screenshot({ path: here("projekt-eredmenyek-A4.png"), fullPage: false });
+const p4 = await browser.newPage({ viewport: { width: 794, height: 1123 }, deviceScaleFactor: 3840 / 1123 });
+await p4.setContent(html, { waitUntil: "load" });
+await p4.evaluate(() => document.fonts.ready);
+await p4.screenshot({ path: here("projekt-eredmenyek-A4-4k.png") });
 const overflow = await page.evaluate(() => {
   const f = document.querySelector("footer").getBoundingClientRect();
   const t = document.querySelector(".timeline").getBoundingClientRect();
