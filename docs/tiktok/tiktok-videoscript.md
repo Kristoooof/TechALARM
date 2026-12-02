@@ -7,7 +7,7 @@ subtitle: "Függőleges 9:16 · 1080×1920 · 35–40 mp · vicces hangvétel ·
 
 | | |
 |---|---|
-| **Cím a videón** | „Az iskolai projektor 1 év múlva is nem működik" |
+| **Cím a videón** | „Az iskolai projektor, ami 3 hónapja tüntet” |
 | **Hossz** | kb. 38 mp (a mondott szöveg kb. 95 szó) |
 | **Formátum** | álló, 1080 × 1920, 30 fps, felirat végig (a TikTokot sokan hang nélkül nézik) |
 | **Hangulat** | gyors vágás, száraz humor, a „szólj, és megjavul" ígéret mint csattanó |
