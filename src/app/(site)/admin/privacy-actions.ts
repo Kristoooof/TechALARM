@@ -33,19 +33,26 @@ export async function renameProfile(fd: FormData) {
   revalidatePath("/admin/regisztraciok");
 }
 
-/** Fiók törlése és a bejelentések anonimizálása (GDPR 17. cikk). Csak üzemeltető. */
-export async function eraseAccount(fd: FormData) {
-  await requireRole("operator");
-  const id = uuid(fd, "id");
+/** A fiók törlése és a bejelentések anonimizálása (közös mag). */
+async function eraseCore(id: string): Promise<string | null> {
   const db = createAdminClient();
   await db.from("reports").update({ reporter_id: null, reporter_name: null, reporter_username: null }).eq("reporter_id", id);
   await db.from("data_requests").update({ requester_name: "törölt felhasználó" }).eq("profile_id", id);
   const { error } = await db.from("profiles").delete().eq("id", id);
-  if (error) throw new Error(error.message);
+  if (error) return error.message;
   const { error: authError } = await db.auth.admin.deleteUser(id);
   if (authError) console.error("Az auth felhasználó törlése nem sikerült:", authError.message);
   revalidatePath("/admin/regisztraciok");
+  revalidatePath("/admin/felhasznalok");
   revalidatePath("/admin/adatkerelmek");
+  return null;
+}
+
+/** Fiók törlése és a bejelentések anonimizálása (GDPR 17. cikk). Csak üzemeltető. */
+export async function eraseAccount(fd: FormData) {
+  await requireRole("operator");
+  const message = await eraseCore(uuid(fd, "id"));
+  if (message) throw new Error(message);
 }
 
 /** Adatkezelési kérelem lezárása a felhasználónak szóló válasszal. Csak üzemeltető. */
@@ -111,7 +118,7 @@ async function checkTarget(actorId: string, roles: string[], targetId: string): 
   return null;
 }
 
-async function logAction(actorId: string, action: string, targetId: string, detail: string) {
+async function logAction(actorId: string, action: string, targetId: string | null, detail: string) {
   const db = createAdminClient();
   const { data: actor } = await db.from("profiles").select("full_name").eq("id", actorId).maybeSingle();
   const { error } = await db.from("admin_log").insert({ actor_id: actorId, actor_name: actor?.full_name ?? null, action, target_id: targetId, detail });
@@ -177,4 +184,74 @@ export async function resetPassword(_prev: StaffState, fd: FormData): Promise<St
   await logAction(user.id, "password_reset", id, profile.username);
   revalidatePath("/admin/felhasznalok");
   return { ok: true, message: `${profile.full_name} jelszava: ${RESET_PASSWORD}. Belépés után új jelszót kell megadnia. Add át neki szóban.` };
+}
+
+const ROLE_NAME: Record<string, string> = { operator: "igazgató / admin", maintainer: "karbantartó", approver: "tanár" };
+
+/** A munkatársak nyers szerepkör-sorai (azonosító → szerepkörök). Csak üzemeltetőként hívható. */
+async function staffRoleRows(supabase: Awaited<ReturnType<typeof requireRole>>["supabase"]) {
+  const { data } = await supabase.rpc("staff_list");
+  const map = new Map<string, string[]>();
+  ((data ?? []) as { user_id: string; role: string }[]).forEach((r) => map.set(r.user_id, [...(map.get(r.user_id) ?? []), r.role]));
+  return map;
+}
+
+/** Egy felhasználó szerepkörének beállítása: nincs (diák) / tanár / karbantartó / igazgató és admin. Csak üzemeltető. */
+export async function setUserRole(_prev: StaffState, fd: FormData): Promise<StaffState> {
+  const { supabase, user } = await requireRole("operator");
+  let id: string;
+  try {
+    id = uuid(fd, "id");
+  } catch {
+    return { ok: false, message: "Érvénytelen azonosító." };
+  }
+  const role = text(fd, "role");
+  if (role !== "none" && !(ROLES as readonly string[]).includes(role)) return { ok: false, message: "Válassz szerepkört." };
+  if (id === user.id) return { ok: false, message: "A saját szerepköredet nem módosíthatod itt, hogy ne zárd ki magad." };
+
+  const db = createAdminClient();
+  const { data: profile } = await db.from("profiles").select("full_name, status").eq("id", id).maybeSingle();
+  if (!profile) return { ok: false, message: "A felhasználó nem található." };
+  if (role !== "none" && profile.status === "rejected") return { ok: false, message: "Elutasított felhasználónak nem adható szerepkör. Előbb hagyd jóvá." };
+
+  const current = (await staffRoleRows(supabase)).get(id) ?? [];
+  if (role !== "none" && profile.status === "pending") {
+    await db.from("profiles").update({ status: "approved", decided_at: new Date().toISOString() }).eq("id", id);
+  }
+  if (role !== "none" && !current.includes(role)) {
+    const { error } = await supabase.rpc("grant_role", { p_user: id, p_role: role });
+    if (error) return { ok: false, message: "A szerepkör megadása nem sikerült." };
+  }
+  for (const r of current.filter((r) => r !== role)) {
+    const { error } = await supabase.rpc("revoke_role", { p_user: id, p_role: r });
+    if (error) return { ok: false, message: error.message.includes("utolsó") ? "Az utolsó igazgató / admin szerepkörét nem lehet elvenni." : "A korábbi szerepkör elvétele nem sikerült." };
+  }
+  await logAction(user.id, "role_change", id, `${current.map((r) => ROLE_NAME[r]).join(", ") || "nincs"} → ${role === "none" ? "nincs" : ROLE_NAME[role]}`);
+  revalidatePath("/admin/felhasznalok");
+  revalidatePath("/admin/munkatarsak");
+  revalidatePath("/admin/regisztraciok");
+  return {
+    ok: true,
+    message: role === "none" ? `${profile.full_name} már nem munkatárs, csak bejelenteni tud.` : `${profile.full_name} szerepköre: ${ROLE_NAME[role]}. Legközelebb belépve látja az Admin menüpontot.`,
+  };
+}
+
+/** Felhasználó törlése a Felhasználók menüből: a fiók törlődik, a bejelentései névtelenné válnak. Csak üzemeltető. */
+export async function deleteUserAccount(_prev: StaffState, fd: FormData): Promise<StaffState> {
+  const { supabase, user } = await requireRole("operator");
+  let id: string;
+  try {
+    id = uuid(fd, "id");
+  } catch {
+    return { ok: false, message: "Érvénytelen azonosító." };
+  }
+  if (id === user.id) return { ok: false, message: "A saját fiókodat nem törölheted." };
+  const rows = await staffRoleRows(supabase);
+  if ((rows.get(id) ?? []).includes("operator") && [...rows.values()].filter((r) => r.includes("operator")).length <= 1) {
+    return { ok: false, message: "Az utolsó igazgató / admin fiókját nem lehet törölni." };
+  }
+  const message = await eraseCore(id);
+  if (message) return { ok: false, message: "A fiók törlése nem sikerült." };
+  await logAction(user.id, "account_delete", null, "felhasználói fiók törlése");
+  return { ok: true, message: "A fiók törölve, a bejelentései névtelenné váltak." };
 }

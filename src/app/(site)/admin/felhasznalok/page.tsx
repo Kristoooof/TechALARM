@@ -3,10 +3,13 @@ import { requireRole } from "@/lib/auth";
 import { profileStatusLabel } from "@/lib/constants";
 import { createAdminClient } from "@/lib/supabase/admin";
 import AdminNav from "../AdminNav";
-import { RenameUsernameForm, ResetPasswordForm } from "./UserForms";
+import { DeleteUserForm, RenameUsernameForm, ResetPasswordForm, RoleForm } from "./UserForms";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Felhasználók – TechALARM Admin" };
+
+const ROLE_LABEL: Record<string, string> = { operator: "Igazgató / admin", maintainer: "Karbantartó", approver: "Tanár" };
+const ROLE_RANK: Record<string, number> = { operator: 3, maintainer: 2, approver: 1 };
 
 const FILTERS = {
   osszes: "Mind",
@@ -37,6 +40,14 @@ export default async function Users({ searchParams }: { searchParams: Promise<{ 
     createAdminClient().rpc("staff_user_ids"),
   ]);
   const staff = new Set((staffIds ?? []) as string[]);
+  // Az igazgató / admin látja, ki milyen szerepkörű (a legmagasabb számít).
+  const topRole = new Map<string, string>();
+  if (roles.includes("operator")) {
+    const { data: rows } = await supabase.rpc("staff_list");
+    ((rows ?? []) as { user_id: string; role: string }[]).forEach((r) => {
+      if ((ROLE_RANK[r.role] ?? 0) > (ROLE_RANK[topRole.get(r.user_id) ?? ""] ?? 0)) topRole.set(r.user_id, r.role);
+    });
+  }
   const verified = (all ?? []).filter((p) => p.status === "approved").length;
   const counts: Record<Filter, number> = { osszes: (all ?? []).length, hitelesitett: verified, hitelesitetlen: (all ?? []).length - verified };
   const isOperator = roles.includes("operator");
@@ -49,7 +60,7 @@ export default async function Users({ searchParams }: { searchParams: Promise<{ 
       <h1>Felhasználók</h1>
       <p className="lead">
         Hitelesített: az admin jóváhagyta a regisztrációt. Hitelesítetlen: jóváhagyásra vár vagy elutasított. Itt cserélheted a felhasználónevet, és visszaállíthatod a jelszót
-        <strong> 12345678</strong>-ra: a felhasználónak a következő belépésnél új jelszót kell megadnia. Munkatársak fiókját csak igazgató / admin kezelheti.
+        <strong> 12345678</strong>-ra: a felhasználónak a következő belépésnél új jelszót kell megadnia. Az igazgató / admin itt állítja be a szerepkört (diák, tanár, karbantartó, igazgató / admin), és törölheti a felhasználót. Munkatársak fiókját csak igazgató / admin kezelheti.
       </p>
 
       <div className="tabs">
@@ -77,7 +88,7 @@ export default async function Users({ searchParams }: { searchParams: Promise<{ 
               <div className="row">
                 <strong>{p.full_name} <span className="hint">({p.username})</span></strong>
                 <span style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                  {isStaff && <span className="badge">Munkatárs</span>}
+                  {isStaff && <span className="badge">{topRole.get(p.id) ? ROLE_LABEL[topRole.get(p.id)!] : "Munkatárs"}</span>}
                   {p.must_change_password && <span className="badge">Jelszócsere vár</span>}
                   <span className="badge">{p.status === "approved" ? "Hitelesített" : `Hitelesítetlen · ${profileStatusLabel(p.status)}`}</span>
                 </span>
@@ -88,7 +99,9 @@ export default async function Users({ searchParams }: { searchParams: Promise<{ 
               ) : (
                 <p className="hint" style={{ marginTop: 10 }}>Munkatárs fiókját csak igazgató / admin kezelheti.</p>
               )}
+              {isOperator && p.id !== user.id && <RoleForm id={p.id} role={topRole.get(p.id) ?? "none"} />}
               {manageable && <ResetPasswordForm id={p.id} name={p.full_name} />}
+              {isOperator && p.id !== user.id && <DeleteUserForm id={p.id} name={p.full_name} />}
             </li>
           );
         })}
