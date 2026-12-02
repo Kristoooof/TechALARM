@@ -59,6 +59,7 @@ export async function submitReport(fd: FormData): Promise<SubmitResult> {
   if (!user) return fail("A bejelentéshez be kell lépned.");
   const { data: profile } = await session.from("profiles").select("full_name, username, status").eq("id", user.id).maybeSingle();
   if (!profile || profile.status === "rejected") return fail("A fiókodat az admin elutasította, ezért nem küldhetsz be bejelentést.");
+  if (user.app_metadata?.must_change_password === true) return fail("Előbb állíts be új jelszót.");
   const verified = profile.status === "approved";
 
   const db = createAdminClient();

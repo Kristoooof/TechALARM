@@ -46,5 +46,9 @@ export async function GET(req: Request) {
     deletedProfiles++;
   }
 
+  // Az admin műveletek naplója (felhasználónév-csere, jelszó-reset) 1 évig marad.
+  const logCutoff = new Date(now.getTime() - 365 * 24 * 3600 * 1000).toISOString();
+  await db.from("admin_log").delete().lt("at", logCutoff);
+
   return Response.json({ reportCutoff, deletedReports, deletedProfiles });
 }

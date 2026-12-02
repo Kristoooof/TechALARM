@@ -3,7 +3,7 @@ import { getRoles } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { logout } from "./actions";
 
-type Tab = "bejelentesek" | "regisztraciok" | "adatkerelmek" | "munkatarsak" | "helyek";
+type Tab = "bejelentesek" | "regisztraciok" | "felhasznalok" | "adatkerelmek" | "munkatarsak" | "helyek";
 
 export default async function AdminNav({ current }: { current: Tab }) {
   const roles = await getRoles();
@@ -24,6 +24,7 @@ export default async function AdminNav({ current }: { current: Tab }) {
       <div className="tabs" style={{ margin: 0 }}>
         {roles.includes("maintainer") && tab("bejelentesek", "/admin", "Bejelentések")}
         {roles.includes("approver") && tab("regisztraciok", "/admin/regisztraciok", `Regisztrációk${pending.count ? ` (${pending.count})` : ""}`)}
+        {roles.includes("approver") && tab("felhasznalok", "/admin/felhasznalok", "Felhasználók")}
         {roles.includes("operator") && tab("adatkerelmek", "/admin/adatkerelmek", `Adatkérelmek${open.count ? ` (${open.count})` : ""}`)}
         {roles.includes("maintainer") && tab("helyek", "/admin/helyek", "Termek és eszközök")}
         {roles.includes("operator") && tab("munkatarsak", "/admin/munkatarsak", "Munkatársak")}

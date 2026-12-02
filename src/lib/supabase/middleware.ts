@@ -25,6 +25,13 @@ export async function updateSession(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   const path = request.nextUrl.pathname;
+  // Jelszó-reset után a felhasználó csak az új jelszó megadása oldalt érheti el, amíg nem cserélt jelszót.
+  if (user?.app_metadata?.must_change_password === true && path !== "/uj-jelszo") {
+    const url = request.nextUrl.clone();
+    url.pathname = "/uj-jelszo";
+    url.search = "";
+    return NextResponse.redirect(url);
+  }
   if (!user && path.startsWith("/admin") && path !== "/admin/login") {
     const url = request.nextUrl.clone();
     url.pathname = "/admin/login";

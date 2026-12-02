@@ -54,3 +54,10 @@ export const PASSWORD_MIN = 8;
 export const PASSWORD_MAX = 72;
 /** A név egyedi azonosításhoz: szóközök összevonva, kisbetűsítve. */
 export const nameKey = (name: string): string => name.trim().replace(/\s+/g, " ").toLowerCase();
+
+/** Az admin jelszó-resetje ezt az ideiglenes jelszót állítja be; belépés után a felhasználónak újat kell megadnia. */
+export const RESET_PASSWORD = "12345678";
+/** Felhasználónév: kisbetű, szám, pont, kötőjel, aláhúzás; betűvel vagy számmal kezdődik. */
+export const USERNAME_MIN = 3;
+export const USERNAME_MAX = 40;
+export const USERNAME_RE = /^[a-z0-9][a-z0-9._-]*$/;

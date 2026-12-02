@@ -3,7 +3,7 @@
 import { randomUUID } from "node:crypto";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { NAME_MAX, NAME_MIN, NAME_RE, PASSWORD_MAX, PASSWORD_MIN, nameKey } from "@/lib/constants";
+import { NAME_MAX, NAME_MIN, NAME_RE, PASSWORD_MAX, PASSWORD_MIN, RESET_PASSWORD, nameKey } from "@/lib/constants";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { nextUsername } from "@/lib/username";
@@ -132,4 +132,36 @@ export async function logoutReporter() {
   const supabase = await createClient();
   await supabase.auth.signOut();
   redirect("/");
+}
+
+// ---------- Kötelező jelszócsere (admin általi reset után) ----------
+
+export async function setNewPassword(_prev: AuthState, fd: FormData): Promise<AuthState> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/belepes");
+
+  const password = String(fd.get("password") ?? "");
+  const password2 = String(fd.get("password2") ?? "");
+  const fail = (message: string): AuthState => ({ ok: false, message });
+  if (password.length < PASSWORD_MIN) return fail(`A jelszó legalább ${PASSWORD_MIN} karakter legyen.`);
+  if (password.length > PASSWORD_MAX) return fail(`A jelszó legfeljebb ${PASSWORD_MAX} karakter lehet.`);
+  if (password === RESET_PASSWORD) return fail("Ez az ideiglenes jelszó. Válassz egy másikat, amit csak te ismersz.");
+  if (password !== password2) return fail("A két jelszó nem egyezik.");
+
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) {
+    console.error("Jelszócsere hiba:", error.message);
+    return fail("A jelszó cseréje nem sikerült. Válassz egy másik jelszót, vagy próbáld újra.");
+  }
+  const db = createAdminClient();
+  const { error: flagError } = await db.auth.admin.updateUserById(user.id, { app_metadata: { must_change_password: false } });
+  if (flagError) {
+    console.error("A kötelező jelszócsere jelzőjének törlése nem sikerült:", flagError.message);
+    return fail("A jelszó megváltozott, de a fiók jelölését nem sikerült frissíteni. Próbáld újra.");
+  }
+  await db.from("profiles").update({ must_change_password: false }).eq("id", user.id);
+  redirect("/?jelszo=1");
 }
