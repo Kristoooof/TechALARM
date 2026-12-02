@@ -7,10 +7,16 @@ export const CATEGORIES = {
 
 export const STATUSES = {
   uj: "Új",
+  megtekintve: "Megtekintve",
   folyamatban: "Folyamatban",
   megjavitva: "Megjavítva / elintézve",
   elutasitva: "Elutasítva",
 } as const;
+
+/** Ezeket választhatja a karbantartó a kezelésnél (az „Új” és a „Megtekintve” automatikus). */
+export const HANDLING_STATUSES = ["folyamatban", "megjavitva", "elutasitva"] as const;
+export type HandlingStatus = (typeof HANDLING_STATUSES)[number];
+export const isHandlingStatus = (v: unknown): v is HandlingStatus => typeof v === "string" && (HANDLING_STATUSES as readonly string[]).includes(v);
 
 export type Category = keyof typeof CATEGORIES;
 export type Status = keyof typeof STATUSES;

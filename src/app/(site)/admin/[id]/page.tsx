@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireRole } from "@/lib/auth";
-import { STATUSES, categoryLabel, roomLabel, statusLabel, type Status } from "@/lib/constants";
-import { deleteReport, updateReport } from "../actions";
+import { categoryLabel, roomLabel, statusLabel } from "@/lib/constants";
+import { deleteReport } from "../actions";
 import ConfirmButton from "../ConfirmButton";
+import ManageForm from "./ManageForm";
 
 export const dynamic = "force-dynamic";
 
@@ -11,6 +12,9 @@ export default async function ReportDetail({ params }: { params: Promise<{ id: s
   const { supabase } = await requireRole("maintainer");
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
+
+  // Ha a bejelentés még „Új”, a megnyitás után „Megtekintve” lesz (csak a megnézés, még nem kezdődött el a munka).
+  await supabase.from("reports").update({ status: "megtekintve" }).eq("id", id).eq("status", "uj");
 
   const { data: r } = await supabase.from("reports").select("*").eq("id", id).maybeSingle();
   if (!r) notFound();
@@ -56,21 +60,7 @@ export default async function ReportDetail({ params }: { params: Promise<{ id: s
         )}
       </div>
 
-      <form action={updateReport} className="card">
-        <h2>Kezelés</h2>
-        <input type="hidden" name="id" value={r.id} />
-        <div className="field">
-          <label htmlFor="status">Státusz</label>
-          <select id="status" name="status" defaultValue={r.status}>
-            {(Object.keys(STATUSES) as Status[]).map((s) => <option key={s} value={s}>{STATUSES[s]}</option>)}
-          </select>
-        </div>
-        <div className="field">
-          <label htmlFor="admin_note">Megjegyzés <span className="hint">(a bejelentő is látja a követőoldalon)</span></label>
-          <textarea id="admin_note" name="admin_note" maxLength={1000} defaultValue={r.admin_note ?? ""} />
-        </div>
-        <button className="btn block" type="submit">Mentés</button>
-      </form>
+      <ManageForm id={r.id} status={r.status} note={r.admin_note ?? ""} />
 
       <form action={deleteReport}>
         <input type="hidden" name="id" value={r.id} />

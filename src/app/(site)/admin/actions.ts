@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { isProfileStatus, isStatus } from "@/lib/constants";
+import { isHandlingStatus, isProfileStatus, statusLabel } from "@/lib/constants";
 
 export type FormState = { ok: boolean; message: string; email?: string } | null;
 
@@ -58,16 +58,25 @@ export async function setProfileStatus(fd: FormData) {
 
 // ---------- Bejelentések ----------
 
-export async function updateReport(fd: FormData) {
+export async function updateReport(_prev: FormState, fd: FormData): Promise<FormState> {
   const { supabase } = await requireRole("maintainer");
-  const id = uuid(fd, "id");
+  let id: string;
+  try {
+    id = uuid(fd, "id");
+  } catch {
+    return { ok: false, message: "Érvénytelen azonosító." };
+  }
   const status = text(fd, "status");
-  if (!isStatus(status)) throw new Error("Érvénytelen státusz.");
+  if (!isHandlingStatus(status)) return { ok: false, message: "Válassz állapotot: folyamatban, megjavítva vagy elutasítva." };
   const note = text(fd, "admin_note").slice(0, 1000);
   const { error } = await supabase.from("reports").update({ status, admin_note: note || null }).eq("id", id);
-  if (error) throw new Error(error.message);
+  if (error) {
+    console.error("Bejelentés mentési hiba:", error.message);
+    return { ok: false, message: "A mentés nem sikerült. Próbáld újra." };
+  }
   revalidatePath("/admin");
   revalidatePath(`/admin/${id}`);
+  return { ok: true, message: `Mentve: ${statusLabel(status)}${note ? ", megjegyzéssel (a bejelentő látja)" : ""}.` };
 }
 
 export async function deleteReport(fd: FormData) {
