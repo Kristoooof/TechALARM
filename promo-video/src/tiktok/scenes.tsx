@@ -187,9 +187,9 @@ export const LogoScene: FC<{ frames: number }> = ({ frames }) => {
 /* ------------------------------------------------------------------ */
 
 const Field: FC<{ label: string; value?: ReactNode; active?: boolean; tall?: boolean }> = ({ label, value, active, tall }) => (
-  <div style={{ marginBottom: 14 }}>
+  <div style={{ marginBottom: 22 }}>
     <div style={{ fontSize: 15, fontWeight: 700, color: "#475569", marginBottom: 4 }}>{label}</div>
-    <div style={{ minHeight: tall ? 78 : 44, padding: "10px 12px", borderRadius: 10, border: `2px solid ${active ? colors.blue : "#cbd5e1"}`, background: "#fff", fontSize: 18, color: "#0f172a", fontWeight: 600, display: "flex", alignItems: "center" }}>{value}</div>
+    <div style={{ minHeight: tall ? 110 : 44, padding: "10px 12px", borderRadius: 10, border: `2px solid ${active ? colors.blue : "#cbd5e1"}`, background: "#fff", fontSize: 18, color: "#0f172a", fontWeight: 600, display: "flex", alignItems: "center" }}>{value}</div>
   </div>
 );
 
@@ -207,25 +207,27 @@ export const FormScene: FC<{ frames: number }> = ({ frames }) => {
   const sent = prog(frame, at(0.9), at(0.9) + 10);
   const phoneIn = prog(frame, 0, 18);
   const secs = Math.round(prog(frame, 4, at(0.92)) * 40);
+  // a képernyő lassan legörgeti az űrlapot, ahogy a mezők kitöltődnek
+  const scroll = prog(frame, at(0.46), at(0.8)) * 150;
   return (
     <AbsoluteFill>
       {/* telefon */}
-      <div style={abs({ left: (1080 - 400) / 2 - 60, top: 120, width: 400, height: 1100, scale: "1.06", transformOrigin: "50% 0%", opacity: phoneIn, translate: `0 ${(1 - phoneIn) * 120}px` })}>
-        <div style={{ width: 400, height: 1100, borderRadius: 54, background: "#0f172a", padding: 12, boxShadow: "0 40px 100px rgba(0,0,0,0.6)", border: "3px solid #334155" }}>
+      <div style={abs({ left: (1080 - 400) / 2 - 60, top: 240, width: 400, height: 800, scale: "1.25", transformOrigin: "50% 0%", opacity: phoneIn, translate: `0 ${(1 - phoneIn) * 120}px` })}>
+        <div style={{ width: 400, height: 800, borderRadius: 54, background: "#0f172a", padding: 12, boxShadow: "0 40px 100px rgba(0,0,0,0.6)", border: "3px solid #334155" }}>
           <div style={{ width: "100%", height: "100%", borderRadius: 44, background: "#f1f5f9", overflow: "hidden", fontFamily: FONT, position: "relative" }}>
-            <div style={{ background: colors.navy, color: "#fff", padding: "34px 18px 16px", fontWeight: 900, fontSize: 24 }}>Bejelentés</div>
-            <div style={{ padding: 18 }}>
+            <div style={{ background: colors.navy, color: "#fff", padding: "34px 18px 16px", fontWeight: 900, fontSize: 24, position: "relative", zIndex: 2 }}>Bejelentés</div>
+            <div style={{ padding: 18, translate: `0 ${-scroll}px` }}>
               <Field label="Terem típusa" active={!room} value={room ? "Informatika terem" : "Válassz…"} />
               <Field label="Terem száma" active={room && num < 3} value={room ? "104".slice(0, num) + (num < 3 && Math.floor(frame / 8) % 2 === 0 ? "|" : "") : ""} />
               <Field label="Eszköz" active={num === 3 && !dev} value={dev ? "Projektor" : ""} />
               <Field label="Mi a baj?" active={dev && !cat} value={cat ? "Elromlott / nem működik" : ""} />
               <Field label="Leírás" tall active={cat && typed < desc.length} value={desc.slice(0, typed)} />
-              <div style={{ marginBottom: 14 }}>
+              <div style={{ marginBottom: 22 }}>
                 <div style={{ fontSize: 15, fontWeight: 700, color: "#475569", marginBottom: 4 }}>Fénykép</div>
-                <div style={{ height: 130, borderRadius: 12, border: "2px dashed #94a3b8", background: "#e2e8f0", display: "grid", placeItems: "center", overflow: "hidden" }}>
+                <div style={{ height: 190, borderRadius: 12, border: "2px dashed #94a3b8", background: "#e2e8f0", display: "grid", placeItems: "center", overflow: "hidden" }}>
                   {photo > 0 ? (
                     <div style={{ scale: String(0.6 + photo * 0.4), opacity: photo, background: "#1e3a8a", width: "100%", height: "100%", display: "grid", placeItems: "center" }}>
-                      <DeviceImg name="projector" height={100} />
+                      <DeviceImg name="projector" height={130} />
                     </div>
                   ) : (
                     <span style={{ color: "#64748b", fontWeight: 700 }}>+ Kép csatolása</span>
