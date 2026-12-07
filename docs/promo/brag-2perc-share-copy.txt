@@ -1,0 +1,2 @@
+Elromlott a projektor. Valaki biztos már szólt. (Senki nem szólt.)
+Ezért lett a TechALARM: telefonról bejelented, kóddal követed, az admin pedig egy kattintással kezeli. 2 perc az egész: tech-alarm.vercel.app
