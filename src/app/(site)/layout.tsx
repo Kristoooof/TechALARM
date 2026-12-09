@@ -22,6 +22,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
           <nav>
             <Link href="/">Bejelentés</Link>
             {staff && <Link href="/admin">Admin</Link>}
+            {reporter && reporter.status !== "rejected" && <Link href="/bejelentesek">Bejelentéseim</Link>}
             {reporter && reporter.status !== "rejected" && <Link href="/fiokom">Fiókom</Link>}
             <Link href="/nyomon">Állapot</Link>
             {reporter ? (

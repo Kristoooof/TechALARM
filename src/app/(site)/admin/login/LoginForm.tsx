@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import PasswordInput from "@/components/PasswordInput";
 import { login, type FormState } from "../actions";
 
 export default function LoginForm() {
@@ -14,7 +15,7 @@ export default function LoginForm() {
       </div>
       <div className="field">
         <label htmlFor="password">Jelszó</label>
-        <input id="password" name="password" type="password" required autoComplete="current-password" />
+        <PasswordInput id="password" name="password" required autoComplete="current-password" />
       </div>
       <button className="btn block" type="submit" disabled={pending}>{pending ? "Belépés…" : "Belépés"}</button>
     </form>

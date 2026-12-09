@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { cookieOptions } from "./cookies";
 
 /** Frissíti a munkamenetet, és belépéshez köti az /admin oldalakat (a /admin/login kivételével). */
 export async function updateSession(request: NextRequest) {
@@ -9,12 +10,15 @@ export async function updateSession(request: NextRequest) {
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
     {
+      cookieOptions,
       cookies: {
         getAll: () => request.cookies.getAll(),
-        setAll(cookiesToSet) {
+        setAll(cookiesToSet, headers) {
           cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
           response = NextResponse.next({ request });
           cookiesToSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
+          // A frissített munkamenetet tartalmazó választ nem szabad gyorsítótárazni.
+          Object.entries(headers ?? {}).forEach(([k, v]) => response.headers.set(k, v));
         },
       },
     },

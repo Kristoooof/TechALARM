@@ -6,5 +6,5 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/admin/:path*", "/", "/belepes", "/regisztracio", "/nyomon", "/fiokom/:path*", "/uj-jelszo"],
+  matcher: ["/((?!api/|_next/static|_next/image|brand/|favicon\\.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|xml|pdf|mp4|woff2?)$).*)"],
 };

@@ -5,6 +5,7 @@ import Script from "next/script";
 import { useActionState, useEffect, useState } from "react";
 import { register, type AuthState } from "../auth-actions";
 import Turnstile from "../Turnstile";
+import PasswordInput from "@/components/PasswordInput";
 import { NAME_MAX, PASSWORD_MIN } from "@/lib/constants";
 
 export default function RegisterForm({ turnstileSiteKey }: { turnstileSiteKey: string }) {
@@ -39,11 +40,11 @@ export default function RegisterForm({ turnstileSiteKey }: { turnstileSiteKey: s
       </div>
       <div className="field">
         <label htmlFor="password">Jelszó <span className="hint">(legalább {PASSWORD_MIN} karakter)</span></label>
-        <input id="password" name="password" type="password" required minLength={PASSWORD_MIN} autoComplete="new-password" />
+        <PasswordInput id="password" name="password" required minLength={PASSWORD_MIN} autoComplete="new-password" />
       </div>
       <div className="field">
         <label htmlFor="password2">Jelszó újra</label>
-        <input id="password2" name="password2" type="password" required minLength={PASSWORD_MIN} autoComplete="new-password" />
+        <PasswordInput id="password2" name="password2" required minLength={PASSWORD_MIN} autoComplete="new-password" />
       </div>
 
       <div className="field">
